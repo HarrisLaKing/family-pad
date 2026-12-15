@@ -32,6 +32,7 @@
   }
   .tile:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(43,35,64,.25); }
   .pic { font-size: 76px; line-height: 1; }
+  .petpic { width: 112px; height: 112px; }
   .name { font-size: 24px; font-weight: bold; margin-top: 10px; text-align: center; padding: 0 8px; }
   .her .tile { background: #ffc9de; }
   .t1 { background: #b8e6c9; } .t2 { background: #c7d8ff; } .t3 { background: #ffd59e; }
@@ -52,13 +53,7 @@
 
 <h2>💗 Her row</h2>
 <div class="row her">
-  <button class="tile" id="voice-btn" type="button" aria-label="Sound test: B says buh">
-    <span class="pic">🔊</span><span class="name">B says buh</span>
-  </button>
-  <div id="voice-card" aria-live="polite">
-    <div id="voice-verdict" class="wait">Voice: checking…</div>
-    <div id="voice-detail">Tap 🔊 and listen.</div>
-  </div>
+  <a class="tile" href="pet/"><img class="petpic" src="pet/art/baby_happy.png" alt=""><span class="name">My pet</span></a>
 </div>
 
 <h2>👪 Everyone</h2>
@@ -70,7 +65,18 @@
   <a class="tile t5" href="https://harrislaking.github.io/relativity-climb/"><span class="pic">🚀</span><span class="name">Relativity Climb</span></a>
 </div>
 
-<footer id="about">Family Pad v2</footer>
+<h2>🔧 Sound check</h2>
+<div class="row her">
+  <button class="tile" id="voice-btn" type="button" aria-label="Sound test: B says buh">
+    <span class="pic">🔊</span><span class="name">B says buh</span>
+  </button>
+  <div id="voice-card" aria-live="polite">
+    <div id="voice-verdict" class="wait">Voice: checking…</div>
+    <div id="voice-detail">Tap 🔊 and listen.</div>
+  </div>
+</div>
+
+<footer id="about">Family Pad v3</footer>
 
 <script>
 // Plain old JavaScript on purpose (no arrows, no let): the Fire 7's Silk browser is old.
@@ -150,7 +156,7 @@
   // and the screen size the browser leaves for pages (answers "how much room do the games get?").
   var m = navigator.userAgent.match(/(Silk|Chrome)\/[\d.]+/g);
   function about() {
-    document.getElementById('about').textContent = 'Family Pad v2 · ' + (m ? m.join(' · ') : navigator.userAgent) +
+    document.getElementById('about').textContent = 'Family Pad v3 · ' + (m ? m.join(' · ') : navigator.userAgent) +
       ' · screen ' + window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1);
   }
   about();

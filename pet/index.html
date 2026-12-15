@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a1f5c">
+<title>Sea-unicorn pet</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #1b1440; color: #fff;
+    font-family: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none; }
+  /* The whole game is one 640x540 box (the iPod art at 2x plus a word strip), scaled to fit by script. */
+  #stage { position: absolute; left: 0; top: 0; width: 640px; height: 540px; overflow: hidden;
+    -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+  #bg { position: absolute; left: 0; top: 0; width: 640px; height: 480px; }
+  #name { position: absolute; left: 0; top: 14px; width: 640px; text-align: center; font-size: 30px; font-weight: bold;
+    text-shadow: 0 2px 0 #1b1440; }
+  #say { position: absolute; left: 60px; top: 54px; width: 520px; text-align: center; font-size: 30px; color: #ffe27a;
+    font-weight: bold; text-shadow: 0 2px 0 #1b1440; }
+  #pet { position: absolute; left: 224px; top: 130px; width: 192px; height: 192px; }
+  #pet.wiggle { left: 236px; }
+  #dim { position: absolute; left: 0; top: 0; width: 640px; height: 480px; background: #0a0620; opacity: 0.45; display: none; pointer-events: none; }
+  .icon { position: absolute; top: 390px; width: 104px; height: 104px; border: 0; background: transparent; padding: 0; overflow: visible; }
+  .icon img { width: 96px; height: 96px; display: block; margin: 4px; }
+  #words { position: absolute; left: 0; top: 480px; width: 640px; height: 60px; background: #2a1f5c; }
+  .word { position: absolute; top: 8px; width: 140px; text-align: center; font-size: 32px; font-weight: bold; color: #fff; }
+  .word.on { color: #ffe27a; }
+  .bubble { position: absolute; width: 64px; height: 64px; border: 0; background: transparent; }
+  .bubble img { width: 64px; height: 64px; display: block; }
+  #count { position: absolute; left: 0; top: 190px; width: 640px; text-align: center; font-size: 110px; font-weight: bold;
+    color: #ffe27a; text-shadow: 0 5px 0 #1b1440; display: none; }
+  #home { position: absolute; left: 10px; top: 10px; width: 56px; height: 56px; font-size: 32px; line-height: 56px;
+    text-align: center; color: #fff; text-decoration: none; background: #2a1f5c; border-radius: 14px; opacity: 0.85; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bg" src="art/bg_home.png" alt="">
+  <div id="name"></div>
+  <div id="say" aria-live="polite"></div>
+  <img id="pet" src="art/egg.png" alt="your sea-unicorn">
+  <div id="dim"></div>
+  <div id="count"></div>
+  <button class="icon" id="b-eat" style="left:48px" aria-label="Eat"><img src="art/icon_eat.png" alt=""></button>
+  <button class="icon" id="b-swim" style="left:196px" aria-label="Swim"><img src="art/icon_swim.png" alt=""></button>
+  <button class="icon" id="b-bath" style="left:344px" aria-label="Bath"><img src="art/icon_bath.png" alt=""></button>
+  <button class="icon" id="b-sleep" style="left:492px" aria-label="Sleep"><img src="art/icon_sleep.png" alt=""></button>
+  <div id="words">
+    <div class="word" id="w-eat" style="left:30px">Eat</div>
+    <div class="word" id="w-swim" style="left:178px">Swim</div>
+    <div class="word" id="w-bath" style="left:326px">Bath</div>
+    <div class="word" id="w-sleep" style="left:474px">Sleep</div>
+  </div>
+  <a id="home" href="../" aria-label="Home">🏠</a>
+</div>
+<script src="core.js"></script>
+<script>
+// The sea-unicorn pet on the Family Pad (PAD-R2). The brain is core.js (the iPod pet's rules,
+// tested number for number against the Lua). This file is only the screen: pictures, taps, words.
+(function () {
+  var core = window.PetCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var HATCH_TAPS = 3;
+  var COUNTS = ['One!', 'Two!', 'Three!'];
+
+  // settings: grown-ups change the name and bedtime by pressing and holding the name
+  var settings = core.defaults_settings();
+  try {
+    var saved = JSON.parse(localStorage.getItem('seaPet.settings') || '{}');
+    for (var k in saved) if (saved.hasOwnProperty(k)) settings[k] = saved[k];
+  } catch (e) {}
+  var sp = location.search.match(/[?&]speed=(\d+)/);   // test knob: ?speed=1440 is a day a minute
+  if (sp) settings.speed = Math.max(1, Math.min(1440, Number(sp[1])));
+
+  function nowSec() { return Math.floor(new Date().getTime() / 1000); }
+  function minuteOfDay() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+
+  // save: two slots, each newer one goes in the other slot, so a cut-off save never loses her pet
+  var slot = 'a';
+  function load() {
+    var picked = core.pick_save(localStorage.getItem('seaPet.a'), localStorage.getItem('seaPet.b'), nowSec());
+    slot = picked[1];
+    return picked[0];
+  }
+  function save() {
+    slot = (slot === 'a') ? 'b' : 'a';
+    try { localStorage.setItem('seaPet.' + slot, core.serialize(pet)); } catch (e) {}
+  }
+
+  // sound: soft beeps, and the words read aloud; quiet at night
+  var actx = null;
+  function beep(f) {
+    if (!settings.sound || core.is_night(minuteOfDay(), settings)) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = f; g.gain.value = 0.05;
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + 0.12);
+    } catch (e) {}
+  }
+  function speak(text) {
+    if (!settings.sound || core.is_night(minuteOfDay(), settings)) return;
+    var s = window.speechSynthesis;
+    if (!s || typeof window.SpeechSynthesisUtterance === 'undefined') return;
+    s.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1.2;
+    s.speak(u);
+  }
+
+  var sayTimer = null;
+  function say(text, aloud) {
+    $('say').textContent = text;
+    if (aloud !== false) speak(text);
+  }
+  function lightWord(id) {
+    var ws = ['eat', 'swim', 'bath', 'sleep'];
+    for (var i = 0; i < ws.length; i++) $('w-' + ws[i]).className = 'word' + (ws[i] === id ? ' on' : '');
+  }
+
+  var pet = load();
+  var mode = pet.stage === 'egg' ? 'egg' : 'main';   // egg | main | swim
+  var eggTaps = 0, popped = 0;
+  var missed = core.update(pet, nowSec(), minuteOfDay(), settings);
+  save();
+
+  function draw() {
+    var t = nowSec(), m = minuteOfDay();
+    $('name').textContent = settings.name;
+    var mood = pet.stage === 'egg' ? 'egg' : core.mood(pet, t, m, settings);
+    $('pet').src = pet.stage === 'egg' ? 'art/egg.png' : 'art/' + pet.stage + '_' + mood + '.png';
+    $('dim').style.display = mood === 'sleeping' ? 'block' : 'none';
+    var icons = mode === 'main' ? 'block' : 'none';
+    var ids = ['b-eat', 'b-swim', 'b-bath', 'b-sleep'];
+    for (var i = 0; i < ids.length; i++) $(ids[i]).style.display = icons;
+    $('words').style.display = icons;
+  }
+
+  // first words
+  if (mode === 'egg') say('Tap the egg!', false);
+  else if (core.mood(pet, nowSec(), minuteOfDay(), settings) === 'sleeping') say("Shh, I'm sleeping", false);
+  else if (missed) say('I missed you!', false);
+  else say('Hi! I am ' + settings.name + '!', false);
+  draw();
+
+  // the egg: three taps and it hatches
+  $('pet').onclick = function () {
+    if (mode === 'egg') {
+      eggTaps++;
+      $('pet').className = (eggTaps % 2) ? 'wiggle' : '';
+      beep(700 + eggTaps * 100);
+      if (eggTaps >= HATCH_TAPS) {
+        core.hatch(pet, nowSec());
+        mode = 'main'; $('pet').className = '';
+        save();
+        say('Hi! I am ' + settings.name + '!');
+      } else say('Tap the egg! ' + (HATCH_TAPS - eggTaps) + ' more', false);
+      draw();
+      return;
+    }
+    // tapping a napping pet gently wakes it (never at night)
+    var t = nowSec(), m = minuteOfDay();
+    core.update(pet, t, m, settings);
+    if (core.is_night(m, settings)) { say("Shh, I'm sleeping"); return; }
+    if (pet.nap_until > t) { core.wake(pet, t); say('Good morning!'); beep(660); save(); draw(); }
+  };
+
+  function act(icon) {
+    if (mode !== 'main') return;
+    var t = nowSec(), m = minuteOfDay();
+    core.update(pet, t, m, settings);
+    lightWord(icon);
+    if (core.is_night(m, settings)) { say("Shh, I'm sleeping"); draw(); return; }
+    if (pet.nap_until > t) { core.wake(pet, t); say('Good morning!'); beep(660); save(); draw(); return; }
+    if (icon === 'eat') { core.feed(pet, t); say('Eat! Yum!'); beep(880); save(); }
+    else if (icon === 'bath') { core.bath(pet, t); say('Bath! So clean!'); beep(784); save(); }
+    else if (icon === 'sleep') { core.nap(pet, t); say('Sleep! Night night.'); beep(523); save(); }
+    else if (icon === 'swim') { startSwim(); return; }
+    draw();
+  }
+  $('b-eat').onclick = function () { act('eat'); };
+  $('b-swim').onclick = function () { act('swim'); };
+  $('b-bath').onclick = function () { act('bath'); };
+  $('b-sleep').onclick = function () { act('sleep'); };
+
+  // Swim: pop 3 bubbles, counting out loud
+  function startSwim() {
+    mode = 'swim'; popped = 0;
+    say('Swim! Pop 3 bubbles!');
+    beep(988);
+    draw();
+    var spots = [[90, 150], [280, 300], [470, 170], [120, 300], [460, 300], [300, 120]];
+    for (var i = spots.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = spots[i]; spots[i] = spots[j]; spots[j] = tmp; }
+    for (var b = 0; b < 3; b++) {
+      var btn = document.createElement('button');
+      btn.className = 'bubble';
+      btn.style.left = spots[b][0] + 'px'; btn.style.top = spots[b][1] + 'px';
+      btn.innerHTML = '<img src="art/bubble.png" alt="bubble">';
+      btn.onclick = pop;
+      $('stage').appendChild(btn);
+    }
+  }
+  function pop(ev) {
+    var btn = ev.currentTarget || this;
+    if (btn.parentNode) btn.parentNode.removeChild(btn);
+    popped++;
+    $('count').textContent = String(popped);
+    $('count').style.display = 'block';
+    say(COUNTS[popped - 1]);
+    beep(880 + popped * 110);
+    if (popped >= 3) {
+      core.play(pet, nowSec());
+      save();
+      setTimeout(function () {
+        $('count').style.display = 'none';
+        mode = 'main';
+        say('That was fun!');
+        draw();
+      }, 900);
+    }
+  }
+
+  // grown-ups: press and hold the name for 2 seconds to change the name or bedtime
+  var holdT = null;
+  function holdStart() {
+    holdT = setTimeout(function () {
+      var n = window.prompt("Pet's name:", settings.name);
+      if (n && n.replace(/\s/g, '')) settings.name = n.replace(/^\s+|\s+$/g, '').slice(0, 20);
+      var b = window.prompt('Pet bedtime (24-hour, like 19:30):',
+        Math.floor(settings.bedtime / 60) + ':' + ('0' + settings.bedtime % 60).slice(-2));
+      var bm = b && b.match(/^(\d{1,2}):(\d\d)$/);
+      if (bm && Number(bm[1]) < 24 && Number(bm[2]) < 60) settings.bedtime = Number(bm[1]) * 60 + Number(bm[2]);
+      try { localStorage.setItem('seaPet.settings', JSON.stringify({ name: settings.name, bedtime: settings.bedtime, wake: settings.wake, sound: settings.sound })); } catch (e) {}
+      draw();
+    }, 2000);
+  }
+  function holdEnd() { if (holdT) clearTimeout(holdT); holdT = null; }
+  $('name').addEventListener('touchstart', holdStart);
+  $('name').addEventListener('touchend', holdEnd);
+  $('name').addEventListener('mousedown', holdStart);
+  $('name').addEventListener('mouseup', holdEnd);
+
+  // time passes while it's open, and when she comes back to the tab
+  setInterval(function () {
+    if (mode === 'main') { core.update(pet, nowSec(), minuteOfDay(), settings); save(); draw(); }
+  }, 30000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && mode === 'main') {
+      if (core.update(pet, nowSec(), minuteOfDay(), settings)) say('I missed you!', false);
+      save(); draw();
+    }
+  });
+
+  // fit the 640x540 box to whatever screen the tablet gives (no newer CSS needed)
+  function fit() {
+    var s = Math.min(window.innerWidth / 640, window.innerHeight / 540);
+    var st = $('stage').style;
+    var tf = 'scale(' + s + ')';
+    st.webkitTransform = tf; st.transform = tf;
+    st.left = Math.floor((window.innerWidth - 640 * s) / 2) + 'px';
+    st.top = Math.floor((window.innerHeight - 540 * s) / 2) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 200); });
+  fit();
+
+  window.petDebug = { get: function () { return { pet: pet, mode: mode, settings: settings }; } };
+})();
+</script>
+</body>
+</html>

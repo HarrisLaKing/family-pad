@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff4e0">
+<title>Letter sounds</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #fff4e0; color: #2b2340;
+    font-family: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif; -webkit-user-select: none; user-select: none; }
+  /* one 800x460 box, scaled to fit by script (no newer CSS: the Fire's Silk is old) */
+  #stage { position: absolute; left: 0; top: 0; width: 800px; height: 460px; overflow: hidden;
+    -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+  .view { position: absolute; left: 0; top: 0; width: 800px; height: 460px; display: none; }
+  .view.on { display: block; }
+  button { font-family: inherit; color: #2b2340; border: 0; cursor: pointer; }
+  #home, .back { position: absolute; left: 14px; top: 12px; width: 64px; height: 64px; border-radius: 18px;
+    background: #ffd59e; font-size: 40px; line-height: 64px; text-align: center; text-decoration: none; color: #2b2340; }
+  h1 { position: absolute; left: 0; top: 18px; width: 800px; text-align: center; font-size: 40px; }
+  /* pick */
+  #sets { position: absolute; left: 0; top: 92px; width: 800px; text-align: center; }
+  .set { display: inline-block; height: 60px; margin: 0 6px; padding: 0 18px; border-radius: 26px; background: #e8dcff;
+    font-size: 40px; font-weight: bold; }
+  .set.on { background: #6646c4; color: #fff; }
+  #letters { position: absolute; left: 0; top: 168px; width: 800px; text-align: center; }
+  .let { display: inline-block; width: 100px; height: 120px; margin: 6px; border-radius: 24px; background: #ffc9de;
+    font-size: 96px; font-weight: bold; line-height: 116px; box-shadow: 0 5px 0 #d99ab3; }
+  .let:active { box-shadow: 0 1px 0 #d99ab3; }
+  #findBtn { position: absolute; left: 250px; top: 336px; width: 300px; height: 88px; border-radius: 28px; background: #b8e6c9;
+    font-size: 40px; font-weight: bold; box-shadow: 0 5px 0 #7fbf98; }
+  /* card */
+  #big { position: absolute; left: 70px; top: 80px; width: 300px; height: 300px; border-radius: 40px; background: #ffc9de;
+    text-align: center; font-size: 220px; font-weight: bold; line-height: 280px; }
+  #bigUp { position: absolute; left: 70px; top: 390px; width: 300px; text-align: center; font-size: 40px; font-weight: bold; }
+  #sayLine { position: absolute; left: 410px; top: 92px; width: 360px; font-size: 40px; font-weight: bold; color: #6646c4; }
+  #wordBox { position: absolute; left: 410px; top: 150px; width: 360px; display: none; }
+  #wordPic { font-size: 96px; line-height: 130px; }
+  #wordTxt { font-size: 40px; font-weight: bold; }
+  #wordTxt b { color: #c0306a; }
+  #again { position: absolute; left: 410px; top: 372px; width: 200px; height: 72px; border-radius: 24px; background: #ffd59e;
+    font-size: 40px; font-weight: bold; box-shadow: 0 5px 0 #d1a565; }
+  /* find it */
+  #ask { position: absolute; left: 0; top: 96px; width: 800px; text-align: center; font-size: 40px; font-weight: bold; }
+  #hear { position: absolute; left: 330px; top: 150px; width: 140px; height: 80px; border-radius: 24px; background: #ffd59e;
+    font-size: 40px; box-shadow: 0 5px 0 #d1a565; }
+  #choices { position: absolute; left: 0; top: 256px; width: 800px; text-align: center; }
+  .pick { display: inline-block; width: 150px; height: 150px; margin: 0 16px; border-radius: 30px; background: #c7d8ff;
+    font-size: 96px; font-weight: bold; line-height: 146px; box-shadow: 0 6px 0 #8fa7d9; }
+  .pick.no { background: #e6e2ee; color: #9a93ad; box-shadow: none; }
+  .pick.yes { background: #b8e6c9; box-shadow: 0 6px 0 #7fbf98; }
+  #cheer { position: absolute; left: 540px; top: 60px; width: 250px; text-align: center; display: none; }
+  #cheer img { width: 128px; height: 128px; }
+  #cheer div { font-size: 40px; font-weight: bold; color: #6646c4; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <section class="view on" id="v-pick">
+    <a id="home" href="../" aria-label="Home">🏠</a>
+    <h1>Letter sounds</h1>
+    <div id="sets"></div>
+    <div id="letters"></div>
+    <button id="findBtn">🎯 Find it!</button>
+  </section>
+
+  <section class="view" id="v-card">
+    <button class="back" id="cardBack" aria-label="Back">⬅</button>
+    <button id="big" aria-label="Say it again"></button>
+    <div id="bigUp"></div>
+    <div id="sayLine"></div>
+    <div id="wordBox"><div id="wordPic"></div><div id="wordTxt"></div></div>
+    <button id="again">🔊 Again</button>
+  </section>
+
+  <section class="view" id="v-find">
+    <button class="back" id="findBack" aria-label="Back">⬅</button>
+    <div id="ask">Which letter says this?</div>
+    <button id="hear" aria-label="Hear it again">🔊</button>
+    <div id="choices"></div>
+    <div id="cheer"><img src="../pet/art/baby_happy.png" alt=""><div id="cheerTxt">Yes!</div></div>
+  </section>
+
+</div>
+<script src="sounds.js"></script>
+<script>
+// Letter sounds (PAD-R3): tap a letter to hear its sound, then see a word that starts with it;
+// "Find it!" says a sound and she taps the letter. No scores, no timers, no "wrong" buzzers.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var setIdx = 0;
+  try { setIdx = Number(localStorage.getItem('letters.set') || 0) || 0; } catch (e) {}
+  if (setIdx < 0 || setIdx >= LETTER_SETS.length) setIdx = 0;
+
+  function show(id) {
+    var vs = ['v-pick', 'v-card', 'v-find'];
+    for (var i = 0; i < vs.length; i++) $(vs[i]).className = 'view' + (vs[i] === id ? ' on' : '');
+  }
+
+  // the tablet's voice; onDone runs when it finishes (or after a fallback wait)
+  function speak(text, onDone) {
+    var done = false;
+    function finish() { if (!done) { done = true; if (onDone) onDone(); } }
+    var s = window.speechSynthesis;
+    if (!s || typeof window.SpeechSynthesisUtterance === 'undefined') { setTimeout(finish, 300); return; }
+    s.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.75; u.pitch = 1.1;
+    u.onend = finish; u.onerror = finish;
+    s.speak(u);
+    setTimeout(finish, 4000);
+  }
+  function soundOf(L) { var d = LETTER_SOUNDS[L]; return d.say + '. ' + d.say + '.'; }
+
+  // ---------- pick a set and a letter
+  function drawPick() {
+    var sets = '';
+    for (var i = 0; i < LETTER_SETS.length; i++)
+      sets += '<button class="set' + (i === setIdx ? ' on' : '') + '" data-set="' + i + '">' + LETTER_SETS[i].slice(0, 3).join(' ') + '…</button>';
+    $('sets').innerHTML = sets;
+    var lets = '';
+    var set = LETTER_SETS[setIdx];
+    for (var j = 0; j < set.length; j++) lets += '<button class="let" data-let="' + set[j] + '">' + set[j] + '</button>';
+    $('letters').innerHTML = lets;
+    var sb = $('sets').getElementsByTagName('button');
+    for (var a = 0; a < sb.length; a++) sb[a].onclick = function () {
+      setIdx = Number(this.getAttribute('data-set'));
+      try { localStorage.setItem('letters.set', String(setIdx)); } catch (e) {}
+      drawPick();
+    };
+    var lb = $('letters').getElementsByTagName('button');
+    for (var b = 0; b < lb.length; b++) lb[b].onclick = function () { openCard(this.getAttribute('data-let')); };
+  }
+
+  // ---------- one letter: the letter, then its sound, THEN the word and picture
+  var cardLetter = 's';
+  function openCard(L) {
+    cardLetter = L;
+    var d = LETTER_SOUNDS[L];
+    $('big').textContent = L;
+    $('bigUp').textContent = L.toUpperCase() + '  ' + L;
+    $('sayLine').textContent = L + ' says “' + d.say + '”';
+    $('wordBox').style.display = 'none';
+    var w = d.word, i = w.indexOf(L);
+    $('wordTxt').innerHTML = (i < 0) ? w : w.slice(0, i) + '<b>' + L + '</b>' + w.slice(i + 1);
+    $('wordPic').textContent = d.pic;
+    show('v-card');
+    playCard();
+  }
+  function playCard() {
+    var d = LETTER_SOUNDS[cardLetter];
+    $('wordBox').style.display = 'none';
+    speak(soundOf(cardLetter), function () {
+      $('wordBox').style.display = 'block';
+      speak(d.end ? 'like the end of ' + d.word : d.say + ', ' + d.word);
+    });
+  }
+  $('again').onclick = playCard;
+  $('big').onclick = playCard;
+  $('cardBack').onclick = function () { show('v-pick'); };
+
+  // ---------- Find it: hear a sound, tap its letter (3 choices from this set)
+  var target = 's', round = 0, ROUNDS = 5, last = '';
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function newRound() {
+    var set = LETTER_SETS[setIdx].slice();
+    do { target = set[Math.floor(Math.random() * set.length)]; } while (target === last && set.length > 1);
+    last = target;
+    var others = shuffle(set.filter(function (x) { return x !== target; })).slice(0, 2);
+    var opts = shuffle([target].concat(others));
+    var h = '';
+    for (var i = 0; i < opts.length; i++) h += '<button class="pick" data-let="' + opts[i] + '">' + opts[i] + '</button>';
+    $('choices').innerHTML = h;
+    var bs = $('choices').getElementsByTagName('button');
+    for (var k = 0; k < bs.length; k++) bs[k].onclick = choose;
+    $('cheer').style.display = 'none';
+    $('ask').textContent = 'Which letter says this?';
+    speak(soundOf(target));
+  }
+  function choose() {
+    var L = this.getAttribute('data-let');
+    if (this.className.indexOf('no') >= 0) return;
+    if (L === target) {
+      this.className = 'pick yes';
+      var d = LETTER_SOUNDS[L];
+      $('cheerTxt').textContent = 'Yes!';
+      $('cheer').style.display = 'block';
+      $('ask').textContent = L + ' says “' + d.say + '” like ' + d.word + ' ' + d.pic;
+      var bs = $('choices').getElementsByTagName('button');
+      for (var k = 0; k < bs.length; k++) bs[k].onclick = null;
+      speak('Yes! ' + d.say + ', ' + d.word, function () {
+        round++;
+        if (round >= ROUNDS) {
+          $('ask').textContent = 'Great listening! 🎉';
+          $('cheerTxt').textContent = 'Great listening!';
+          speak('Great listening!', function () { setTimeout(function () { show('v-pick'); }, 900); });
+        } else setTimeout(newRound, 700);
+      });
+    } else {
+      this.className = 'pick no';
+      $('ask').textContent = 'Try again. Listen…';
+      speak('Try again. ' + soundOf(target));
+    }
+  }
+  $('findBtn').onclick = function () { round = 0; last = ''; show('v-find'); newRound(); };
+  $('hear').onclick = function () { speak(soundOf(target)); };
+  $('findBack').onclick = function () { if (window.speechSynthesis) speechSynthesis.cancel(); show('v-pick'); };
+
+  // ---------- fit the 800x460 box to the screen
+  function fit() {
+    var s = Math.min(window.innerWidth / 800, window.innerHeight / 460);
+    var st = $('stage').style, tf = 'scale(' + s + ')';
+    st.webkitTransform = tf; st.transform = tf;
+    st.left = Math.floor((window.innerWidth - 800 * s) / 2) + 'px';
+    st.top = Math.floor((window.innerHeight - 460 * s) / 2) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 200); });
+  fit();
+  drawPick();
+
+  window.lettersDebug = { get: function () { return { set: setIdx, target: target, round: round, card: cardLetter }; } };
+})();
+</script>
+</body>
+</html>

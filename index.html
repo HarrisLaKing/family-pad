@@ -54,6 +54,7 @@
 <h2>💗 Her row</h2>
 <div class="row her">
   <a class="tile" href="pet/"><img class="petpic" src="pet/art/baby_happy.png" alt=""><span class="name">My pet</span></a>
+  <a class="tile" href="letters/" style="background:#e8dcff"><span class="pic" style="font-weight:bold">a b</span><span class="name">Letters</span></a>
 </div>
 
 <h2>👪 Everyone</h2>
@@ -76,7 +77,7 @@
   </div>
 </div>
 
-<footer id="about">Family Pad v3</footer>
+<footer id="about">Family Pad v4</footer>
 
 <script>
 // Plain old JavaScript on purpose (no arrows, no let): the Fire 7's Silk browser is old.
@@ -156,7 +157,7 @@
   // and the screen size the browser leaves for pages (answers "how much room do the games get?").
   var m = navigator.userAgent.match(/(Silk|Chrome)\/[\d.]+/g);
   function about() {
-    document.getElementById('about').textContent = 'Family Pad v3 · ' + (m ? m.join(' · ') : navigator.userAgent) +
+    document.getElementById('about').textContent = 'Family Pad v4 · ' + (m ? m.join(' · ') : navigator.userAgent) +
       ' · screen ' + window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1);
   }
   about();

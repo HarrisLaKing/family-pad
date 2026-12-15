@@ -1,7 +1,7 @@
 // Keeps the Family Pad hub working offline after the first visit. Network first, so an update shows
 // up the next time the tablet is online; the saved copy is used when it is not. Bump CACHE on every change.
 // The apps behind the tiles live on their own pages and keep their own offline copies.
-var CACHE = 'family-pad-v1';
+var CACHE = 'family-pad-v2';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {

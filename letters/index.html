@@ -101,12 +101,17 @@
   }
 
   // the tablet's voice; onDone runs when it finishes (or after a fallback wait)
+  // Each sentence gets a ticket; only the newest one may move things on. (Cancelling a sentence fires
+  // its end/error, so without this a quick tap ran the old sentence's next step: word shown early, twice.)
+  var ticket = 0;
+  function hush() { ticket++; if (window.speechSynthesis) window.speechSynthesis.cancel(); }
   function speak(text, onDone) {
-    var done = false;
-    function finish() { if (!done) { done = true; if (onDone) onDone(); } }
+    var done = false, mine = ++ticket;
+    function finish() { if (!done && mine === ticket) { done = true; if (onDone) onDone(); } }
     var s = window.speechSynthesis;
     if (!s || typeof window.SpeechSynthesisUtterance === 'undefined') { setTimeout(finish, 300); return; }
     s.cancel();
+    mine = ++ticket;   // cancel() above may have fired old callbacks; they now hold an old ticket
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US'; u.rate = 0.75; u.pitch = 1.1;
     u.onend = finish; u.onerror = finish;
@@ -160,16 +165,17 @@
   }
   $('again').onclick = playCard;
   $('big').onclick = playCard;
-  $('cardBack').onclick = function () { show('v-pick'); };
+  $('cardBack').onclick = function () { hush(); show('v-pick'); };
 
   // ---------- Find it: hear a sound, tap its letter (3 choices from this set)
-  var target = 's', round = 0, ROUNDS = 5, last = '';
+  var target = 's', round = 0, ROUNDS = 5, last = '', cheering = false;
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function newRound() {
     var set = LETTER_SETS[setIdx].slice();
     do { target = set[Math.floor(Math.random() * set.length)]; } while (target === last && set.length > 1);
     last = target;
-    var others = shuffle(set.filter(function (x) { return x !== target; })).slice(0, 2);
+    // never offer a second letter that makes the same sound (c and k both say "kuh")
+    var others = shuffle(set.filter(function (x) { return x !== target && LETTER_SOUNDS[x].say !== LETTER_SOUNDS[target].say; })).slice(0, 2);
     var opts = shuffle([target].concat(others));
     var h = '';
     for (var i = 0; i < opts.length; i++) h += '<button class="pick" data-let="' + opts[i] + '">' + opts[i] + '</button>';
@@ -177,6 +183,7 @@
     var bs = $('choices').getElementsByTagName('button');
     for (var k = 0; k < bs.length; k++) bs[k].onclick = choose;
     $('cheer').style.display = 'none';
+    cheering = false;
     $('ask').textContent = 'Which letter says this?';
     speak(soundOf(target));
   }
@@ -185,6 +192,7 @@
     if (this.className.indexOf('no') >= 0) return;
     if (L === target) {
       this.className = 'pick yes';
+      cheering = true;
       var d = LETTER_SOUNDS[L];
       $('cheerTxt').textContent = 'Yes!';
       $('cheer').style.display = 'block';
@@ -206,8 +214,8 @@
     }
   }
   $('findBtn').onclick = function () { round = 0; last = ''; show('v-find'); newRound(); };
-  $('hear').onclick = function () { speak(soundOf(target)); };
-  $('findBack').onclick = function () { if (window.speechSynthesis) speechSynthesis.cancel(); show('v-pick'); };
+  $('hear').onclick = function () { if (!cheering) speak(soundOf(target)); };
+  $('findBack').onclick = function () { hush(); cheering = false; show('v-pick'); };
 
   // ---------- fit the 800x460 box to the screen
   function fit() {
@@ -222,7 +230,11 @@
   fit();
   drawPick();
 
-  window.lettersDebug = { get: function () { return { set: setIdx, target: target, round: round, card: cardLetter }; } };
+  window.lettersDebug = { get: function () { return { set: setIdx, target: target, round: round, card: cardLetter }; },
+    choices: function (setI) { var keep = setIdx; setIdx = setI; newRound(); hush(); setIdx = keep;
+      var bs = $('choices').getElementsByTagName('button'), o = [];
+      for (var i = 0; i < bs.length; i++) o.push(bs[i].getAttribute('data-let'));
+      return { target: target, opts: o }; } };
 })();
 </script>
 </body>

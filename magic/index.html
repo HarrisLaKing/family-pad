@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff4e0">
+<title>Magic</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #fff4e0; color: #2b2340;
+    font-family: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif; -webkit-user-select: none; user-select: none; }
+  /* one 800x460 box, scaled to fit by script, like Letters. Nothing to tap in the bottom 60: little wrists rest there. */
+  #stage { position: absolute; left: 0; top: 0; width: 800px; height: 460px; overflow: hidden;
+    -webkit-transform-origin: 0 0; transform-origin: 0 0; }
+  .view { position: absolute; left: 0; top: 0; width: 800px; height: 460px; display: none; }
+  .view.on { display: block; }
+  button { font-family: inherit; color: #2b2340; border: 0; cursor: pointer; }
+  .back { position: absolute; left: 14px; top: 10px; width: 84px; height: 66px; border-radius: 18px;
+    background: #ffd59e; font-size: 40px; line-height: 66px; text-align: center; text-decoration: none; color: #2b2340; }
+  h1 { position: absolute; left: 110px; top: 18px; width: 490px; text-align: center; font-size: 40px; }
+  #gu { position: absolute; right: 14px; top: 10px; width: 170px; height: 66px; border-radius: 18px; background: #fff; font-size: 24px; font-weight: bold; }
+  #cards { position: absolute; left: 0; top: 100px; width: 800px; text-align: center; font-size: 0; }
+  .card { display: inline-block; vertical-align: top; width: 244px; height: 290px; margin: 0 8px; border-radius: 28px; box-shadow: 0 6px 0 rgba(43,35,64,.25); }
+  .card svg { display: block; width: 224px; height: 170px; margin: 0 auto 12px; }
+  .card span { display: block; font-size: 24px; font-weight: bold; line-height: 30px; padding: 0 10px; }
+  #badge { position: absolute; left: 112px; top: 10px; height: 66px; line-height: 66px; padding: 0 24px; border-radius: 18px; font-size: 24px; font-weight: bold; }
+  #dots { position: absolute; left: 616px; top: 10px; width: 170px; height: 66px; text-align: center; line-height: 66px; font-size: 0; }
+  #dots i { display: inline-block; width: 11px; height: 11px; margin: 0 3px; border-radius: 6px; background: #d8cfe6; vertical-align: middle; }
+  #dots i.on { background: #6646c4; }
+  #pic { position: absolute; left: 14px; top: 86px; width: 588px; height: 286px; border-radius: 24px; background: #fff; overflow: hidden; }
+  #pic svg { position: absolute; left: 14px; top: 3px; }
+  #say { position: absolute; left: 14px; top: 380px; width: 772px; height: 72px; display: table; }
+  #say span { display: table-cell; vertical-align: middle; text-align: center; font-size: 24px; line-height: 32px; font-weight: bold; }
+  #next { position: absolute; left: 616px; top: 86px; width: 170px; height: 160px; border-radius: 30px; background: #6646c4; color: #fff;
+    font-size: 40px; font-weight: bold; box-shadow: 0 6px 0 #41299a; }
+  #again { position: absolute; left: 616px; top: 262px; width: 170px; height: 104px; border-radius: 30px; background: #ffd59e;
+    font-size: 24px; font-weight: bold; box-shadow: 0 6px 0 #d1a565; }
+  #next:active, #again:active, .card:active { transform: translateY(4px); -webkit-transform: translateY(4px); }
+  #v-gu div { position: absolute; left: 30px; top: 92px; width: 740px; font-size: 24px; line-height: 33px; }
+  #v-gu p { margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <section class="view on" id="v-pick">
+    <a class="back" id="home" href="../" aria-label="Back to Family Pad">⬅️</a>
+    <h1>Magic</h1>
+    <button id="gu">Grown-ups</button>
+    <div id="cards"></div>
+  </section>
+
+  <section class="view" id="v-trick">
+    <button class="back" id="prev" aria-label="Back">⬅️</button>
+    <div id="badge"></div>
+    <div id="dots"></div>
+    <div id="pic"></div>
+    <button id="next">Next</button>
+    <button id="again">🔊 Again</button>
+    <div id="say"><span id="sayTxt"></span></div>
+  </section>
+
+  <section class="view" id="v-gu">
+    <button class="back" id="guBack" aria-label="Back">⬅️</button>
+    <h1>For grown-ups</h1>
+    <div>
+      <p>Sit with your child. Learn one trick, show it to the family, then pick the next.</p>
+      <p>A trick is a <b>magic surprise</b>, never a secret from you. Your child can always tell you how it works.</p>
+      <p>“How did you do it?” Your child can say, “Magic!”</p>
+      <p>Keep crayons, tape and small pieces away from little ones. Use the paper star, not a coin. Keep soap and pepper out of eyes.</p>
+    </div>
+  </section>
+</div>
+<script src="tricks.js"></script>
+<script>
+// Plain old JavaScript on purpose (no arrows, no let): the Fire 7's Silk browser is old.
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var T = window.MAGIC_TRICKS, trick = null, at = 0, flip = null, ticket = 0;
+  var BADGE = { watch: ['👀 Watch', '#c7d8ff'], get: ['🧺 Get these', '#ffd59e'], help: ['🤝 Grown-up helps', '#ffc9de'], step: ['✋ You do it', '#b8e6c9'],
+    try: ['🔁 Your turn', '#e8dcff'], show: ['🎩 Show time', '#ffe08a'], clean: ['🧼 Clean up', '#a9e4ef'] };
+
+  var ARROW = '<svg viewBox="0 0 100 60" width="110" height="66"><path d="M8 22 H52 V6 L92 30 L52 54 V38 H8 Z" fill="#fff"/></svg><br>';
+  var CHECK = '<svg viewBox="0 0 100 60" width="110" height="66"><path d="M22 32 L42 50 L80 10" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><br>';
+
+  function hush() { ticket++; if (window.speechSynthesis) window.speechSynthesis.cancel(); }
+  // Says it once, then stays quiet while the hands work. No voice on the tablet: the words are on the screen.
+  function speak(text) {
+    hush();
+    if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance === 'undefined') return;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.8; u.pitch = 1.1;
+    window.speechSynthesis.speak(u);
+  }
+  function view(id) {
+    var v = document.getElementsByClassName('view');
+    for (var i = 0; i < v.length; i++) v[i].className = v[i].id === id ? 'view on' : 'view';
+  }
+  function still() { if (flip) { clearInterval(flip); flip = null; } }
+  function pick() { still(); hush(); trick = null; view('v-pick'); }
+
+  function draw() {
+    var s = trick.screens[at], b = BADGE[s.kind], n = 0, i, d = '';
+    still();
+    $('badge').textContent = b[0]; $('badge').style.background = b[1];
+    for (i = 0; i < trick.screens.length; i++) d += '<i' + (i === at ? ' class="on"' : '') + '></i>';
+    $('dots').innerHTML = d;
+    $('sayTxt').textContent = s.say;
+    $('pic').innerHTML = s.frames[0];
+    if (s.frames.length > 1) flip = setInterval(function () { n = (n + 1) % s.frames.length; $('pic').innerHTML = s.frames[n]; }, 1800);
+    $('next').innerHTML = at === trick.screens.length - 1 ? CHECK + 'Done!' : ARROW + 'Next';
+    $('next').setAttribute('aria-label', at === trick.screens.length - 1 ? 'Done' : 'Next');
+    speak(s.say);
+  }
+  function open(i) { trick = T[i]; at = 0; view('v-trick'); draw(); }
+
+  var html = '';
+  for (var i = 0; i < T.length; i++) html += '<button class="card" data-i="' + i + '" style="background:' + T[i].color + '">' + T[i].cover + '<span>' + T[i].name + '</span></button>';
+  $('cards').innerHTML = html;
+  var cs = $('cards').getElementsByTagName('button');
+  for (var c = 0; c < cs.length; c++) cs[c].onclick = function () { open(Number(this.getAttribute('data-i'))); };
+
+  // A quick double tap must not skip a step.
+  var last = 0;
+  $('next').onclick = function () {
+    var now = new Date().getTime(); if (now - last < 500) return; last = now;
+    if (at < trick.screens.length - 1) { at++; draw(); } else pick();
+  };
+  $('prev').onclick = function () { if (at > 0) { at--; draw(); } else pick(); };
+  $('again').onclick = draw;
+  $('gu').onclick = function () { view('v-gu'); };
+  $('guBack').onclick = pick;
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 800, window.innerHeight / 460), st = $('stage').style, tf = 'scale(' + s + ')';
+    st.webkitTransform = tf; st.transform = tf;
+    st.left = Math.floor((window.innerWidth - 800 * s) / 2) + 'px';
+    st.top = Math.floor((window.innerHeight - 460 * s) / 2) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 200); });
+  fit();
+})();
+</script>
+</body>
+</html>
